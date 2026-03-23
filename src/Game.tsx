@@ -11,6 +11,18 @@ interface GameProps {
   speedLevel: number;
   peakScore: number;
   setPeakScore: (score: number) => void;
+  multiplayerData?: {
+    players: Array<{
+      id: string;
+      name: string;
+      position: { x: number; y: number; z: number };
+      score: number;
+      color: string;
+    }>;
+    food: Array<{ x: number; y: number; z: number }>;
+    gameId: string;
+  };
+  socket?: any;
 }
 
 export default function Game({ onQuit, soundEnabled, vfxEnabled, speedLevel, peakScore, setPeakScore }: GameProps) {
