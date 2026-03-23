@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #094cb2;
+  --color-primary-container: #3366cc;
+  --color-on-primary: #ffffff;
+  --color-tertiary: #6d5e00;
+  --color-tertiary-container: #bfab49;
+  --color-background: #faf9fa;
+  --color-surface: #faf9fa;
+  --color-surface-dim: #dbdadb;
+  --color-surface-container-low: #f5f3f4;
+  --color-surface-container-high: #e9e8e9;
+  --color-on-surface: #1b1c1d;
+  --color-on-surface-variant: #434653;
+  --color-outline-variant: #c3c6d5;
+
+  --font-headline: "Noto Serif", serif;
+  --font-body: "Inter", sans-serif;
+  --font-label: "Public Sans", sans-serif;
+}
+
+@layer utilities {
+  .snake-pattern-bg {
+    background-color: var(--color-background);
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0c16.568 0 30 13.432 30 30s-13.432 30-30 30S0 46.568 0 30 13.432 0 30 0zm0 10C18.954 10 10 18.954 10 30s8.954 20 20 20 20-8.954 20-20S41.046 10 30 10z' fill='%23094cb2' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E");
+  }
+  
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  
+  .material-symbols-outlined.fill-1 {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
