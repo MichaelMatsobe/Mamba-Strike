@@ -8,6 +8,9 @@ import React, { useCallback, useRef, useState, lazy, Suspense } from 'react';
 // The 3D game (three.js) is heavy — load it only when the player starts a run.
 const Game = lazy(() => import('./Game'));
 
+// Multiplayer bundles the same 3D scene, so lazy-load it too.
+const MultiplayerGame = lazy(() => import('./MultiplayerGame'));
+
 function useUISounds(enabled: boolean) {
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -91,7 +94,9 @@ function useUISounds(enabled: boolean) {
 }
 
 export default function App() {
-  const [gameState, setGameState] = useState<'menu' | 'playing'>('menu');
+  const [gameState, setGameState] = useState<'menu' | 'playing' | 'multiplayer'>('menu');
+  const [showMultiplayerModal, setShowMultiplayerModal] = useState(false);
+  const [playerName, setPlayerName] = useState(() => localStorage.getItem('mamba_player_name') || '');
   const [peakScore, setPeakScore] = useState(28490);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -121,6 +126,26 @@ export default function App() {
     );
   }
 
+  if (gameState === 'multiplayer') {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-background font-body text-on-surface-variant">
+            Joining the arena…
+          </div>
+        }
+      >
+        <MultiplayerGame
+          onQuit={() => setGameState('menu')}
+          soundEnabled={soundEnabled}
+          vfxEnabled={vfxEnabled}
+          speedLevel={sensitivity}
+          playerName={playerName}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="bg-background text-on-surface font-body overflow-hidden min-h-screen">
       {/* TopAppBar Shell */}
@@ -139,7 +164,7 @@ export default function App() {
         </div>
         
         <nav className="hidden md:flex gap-8 items-center">
-          <a onMouseEnter={playHover} onClick={playClick} className="text-blue-700 font-bold border-b-2 border-blue-700 py-1 transition-all" href="#">Lobby</a>
+          <a onMouseEnter={playHover} onClick={() => { playClick(); setShowMultiplayerModal(true); }} className="text-blue-700 font-bold border-b-2 border-blue-700 py-1 transition-all cursor-pointer" href="#">Lobby</a>
           <a onMouseEnter={playHover} onClick={playClick} className="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="#">Arena</a>
           <a onMouseEnter={playHover} onClick={playClick} className="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="#">Archive</a>
         </nav>
@@ -232,7 +257,7 @@ export default function App() {
               <div className="flex flex-col gap-2 mt-auto">
                 <button 
                   onMouseEnter={playHover}
-                  onClick={playClick}
+                  onClick={() => { playClick(); setShowMultiplayerModal(true); }}
                   className="group/btn flex flex-col items-start p-3 rounded-lg bg-white/40 hover:bg-white/80 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
@@ -244,7 +269,7 @@ export default function App() {
                 
                 <button 
                   onMouseEnter={playHover}
-                  onClick={playClick}
+                  onClick={() => { playClick(); setShowMultiplayerModal(true); }}
                   className="group/btn flex flex-col items-start p-3 rounded-lg bg-white/40 hover:bg-white/80 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
@@ -256,7 +281,7 @@ export default function App() {
 
                 <button 
                   onMouseEnter={playHover}
-                  onClick={playClick}
+                  onClick={() => { playClick(); setShowMultiplayerModal(true); }}
                   className="group/btn flex flex-col items-start p-3 rounded-lg bg-white/40 hover:bg-white/80 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
@@ -305,7 +330,7 @@ export default function App() {
           <span className="material-symbols-outlined mb-1">videogame_asset</span>
           <span className="font-label uppercase text-[10px] tracking-widest font-semibold">Arena</span>
         </a>
-        <a onMouseEnter={playHover} onClick={playClick} className="flex flex-col items-center justify-center text-blue-700 bg-blue-50/50 rounded-xl px-4 py-1 transition-all active:translate-y-0.5" href="#">
+        <a onMouseEnter={playHover} onClick={() => { playClick(); setShowMultiplayerModal(true); }} className="flex flex-col items-center justify-center text-blue-700 bg-blue-50/50 rounded-xl px-4 py-1 transition-all active:translate-y-0.5 cursor-pointer" href="#">
           <span className="material-symbols-outlined fill-1 mb-1">bluetooth</span>
           <span className="font-label uppercase text-[10px] tracking-widest font-semibold">Lobby</span>
         </a>
@@ -408,6 +433,61 @@ export default function App() {
                   />
                 </label>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Multiplayer Join Modal */}
+      {showMultiplayerModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-on-surface/20 backdrop-blur-sm transition-all">
+          <div className="bg-surface w-full max-w-md rounded-2xl shadow-[0_24px_40px_rgba(27,28,29,0.06)] overflow-hidden flex flex-col">
+            <div className="px-8 py-6 border-b border-outline-variant/15 flex justify-between items-center bg-surface-bright">
+              <div>
+                <h2 className="font-headline text-3xl font-bold text-on-surface">Arena Lobby</h2>
+                <p className="font-body text-sm text-on-surface-variant mt-1">Join a multiplayer match (2–4 players)</p>
+              </div>
+              <button 
+                onClick={() => { playClick(); setShowMultiplayerModal(false); }} 
+                onMouseEnter={playHover}
+                className="p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant cursor-pointer"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="p-8 flex flex-col gap-6">
+              <label className="flex flex-col gap-2">
+                <span className="font-label text-xs uppercase tracking-widest text-primary font-bold">Your Call Sign</span>
+                <input
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  maxLength={16}
+                  placeholder="e.g. MambaPro"
+                  className="px-4 py-3 rounded-xl bg-surface-container text-on-surface placeholder:text-on-surface-variant/50 border border-outline-variant/20 outline-none focus:ring-2 focus:ring-primary/50 font-body"
+                />
+              </label>
+
+              <div className="rounded-xl bg-surface-container-low border border-outline-variant/15 p-4 font-body text-sm text-on-surface-variant leading-relaxed">
+                <span className="font-bold text-on-surface">Note:</span> multiplayer needs the game server running (
+                <code className="font-mono text-xs bg-surface-container px-1.5 py-0.5 rounded">npm run start</code>), which hosts the lobby, chat, and matchmaking. If it isn't on localhost:3001, point the client at it with the{' '}
+                <code className="font-mono text-xs bg-surface-container px-1.5 py-0.5 rounded">VITE_SERVER_URL</code> env var.
+              </div>
+
+              <button
+                disabled={!playerName.trim()}
+                onClick={() => {
+                  const name = playerName.trim();
+                  if (!name) return;
+                  localStorage.setItem('mamba_player_name', name);
+                  playStart();
+                  setShowMultiplayerModal(false);
+                  setGameState('multiplayer');
+                }}
+                className="w-full py-4 rounded-xl bg-primary text-on-primary font-label text-sm uppercase tracking-wider font-bold hover:bg-primary-container transition-colors shadow-lg shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-95"
+              >
+                Join Arena
+              </button>
             </div>
           </div>
         </div>

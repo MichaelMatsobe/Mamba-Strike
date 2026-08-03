@@ -2,7 +2,7 @@ import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore, Point } from '../store';
 import * as THREE from 'three';
-import { Text, Environment, ContactShadows } from '@react-three/drei';
+import { ContactShadows } from '@react-three/drei';
 
 const CELL_SIZE = 1;
 const GRID_SIZE = 20;
@@ -106,7 +106,8 @@ export default function Scene3D() {
     <>
       <ambientLight intensity={0.5} />
       <directionalLight position={[10, 20, 10]} intensity={1.5} castShadow shadow-mapSize={[2048, 2048]} />
-      <Environment preset="city" />
+      {/* Self-contained lighting — no CDN/network assets so the scene always renders */}
+      <hemisphereLight args={['#ffffff', '#cbd5e1', 0.6]} />
 
       {/* Grid Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} receiveShadow>
