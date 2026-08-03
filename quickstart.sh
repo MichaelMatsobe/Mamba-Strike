@@ -36,7 +36,7 @@ echo "✅ Dependencies installed"
 if [ ! -f .env ]; then
     echo "📝 Creating .env file..."
     cp .env.example .env
-    echo "✅ .env file created (edit it to add your GEMINI_API_KEY if needed)"
+    echo "✅ .env file created (optional - the game runs with no API keys)"
 fi
 
 # Build the project

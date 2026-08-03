@@ -6,9 +6,15 @@ const cors = require('cors');
 
 const app = express();
 const server = http.createServer(app);
+// Origins allowed to connect (comma-separated env override for deployed clients)
+const corsOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000,http://localhost:3002")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000", "http://localhost:3002"],
+    origin: corsOrigins,
     methods: ["GET", "POST"],
     credentials: true
   },
@@ -23,7 +29,6 @@ app.use(express.static(path.join(__dirname, 'dist')));
 // Game state management
 const games = new Map();
 const players = new Map();
-const waitingPlayers = new Set();
 
 class GameRoom {
   constructor(id) {
@@ -50,6 +55,10 @@ class GameRoom {
       this.players.delete(playerId);
       player.roomId = null;
 
+      // Notify remaining clients about the departure and refresh room state
+      io.to(this.id).emit('playerLeft', playerId);
+      this.broadcastGameState();
+
       // If room is empty, clean it up
       if (this.players.size === 0) {
         this.destroy();
@@ -69,19 +78,22 @@ class GameRoom {
   }
 
   updateGame() {
-    // Update game logic here
-    // Handle collisions, scoring, etc.
+    // The server acts as a relay: gameplay is client-authoritative (each client
+    // simulates its own 3D run), and live scores/positions arrive via the
+    // 'scoreUpdate' and 'updatePosition' events below. Nothing to simulate here.
   }
 
-  broadcastGameState() {
-    const gameState = {
+  toGameState() {
+    return {
       gameId: this.id,
       players: Array.from(this.players.values()),
       food: this.food,
       isActive: this.isActive
     };
+  }
 
-    io.to(this.id).emit('gameState', gameState);
+  broadcastGameState() {
+    io.to(this.id).emit('gameState', this.toGameState());
   }
 
   generateFood() {
@@ -132,8 +144,11 @@ io.on('connection', (socket) => {
           socket.join(roomId);
           joinedRoom = true;
 
-          // If room is now full, start the game
-          if (room.players.size === room.maxPlayers) {
+          // Let the rest of the room know someone joined
+          socket.to(roomId).emit('playerJoined', player);
+
+          // Start the game once at least two players are ready
+          if (room.players.size >= 2) {
             room.startGame();
           }
 
@@ -144,7 +159,7 @@ io.on('connection', (socket) => {
 
     // If no room found, create new one
     if (!joinedRoom) {
-      const roomId = `game_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const roomId = `game_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
       const room = new GameRoom(roomId);
       games.set(roomId, room);
 
@@ -152,8 +167,17 @@ io.on('connection', (socket) => {
       socket.join(roomId);
     }
 
-    // Notify player of successful join
-    socket.emit('joinedGame', { playerId: socket.id });
+    // Notify the joining player and refresh room state for everyone
+    const joinedRoomObj = games.get(player.roomId);
+    socket.emit('joinedGame', {
+      playerId: socket.id,
+      roomId: player.roomId,
+      players: joinedRoomObj ? Array.from(joinedRoomObj.players.values()) : [],
+      isActive: joinedRoomObj ? joinedRoomObj.isActive : false
+    });
+    if (joinedRoomObj) {
+      joinedRoomObj.broadcastGameState();
+    }
   });
 
   socket.on('updatePosition', (position) => {
@@ -161,6 +185,24 @@ io.on('connection', (socket) => {
     if (player && player.roomId) {
       player.position = position;
     }
+  });
+
+  socket.on('scoreUpdate', (score) => {
+    const player = players.get(socket.id);
+    if (player && player.roomId) {
+      player.score = Math.max(0, Math.floor(Number(score) || 0));
+    }
+  });
+
+  socket.on('chatMessage', (text) => {
+    const player = players.get(socket.id);
+    if (!player || !player.roomId) return;
+    io.to(player.roomId).emit('chatMessage', {
+      playerId: socket.id,
+      name: player.name,
+      text: String(text).slice(0, 200),
+      ts: Date.now()
+    });
   });
 
   socket.on('leaveGame', () => {
