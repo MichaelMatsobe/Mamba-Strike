@@ -1,16 +1,26 @@
 import io from 'socket.io-client';
 
+/**
+ * Resolve the multiplayer server URL from an optional env value.
+ * Falls back to the local dev server (http://localhost:3001) when unset.
+ */
+export function resolveServerUrl(envUrl?: string): string {
+  const url = (envUrl ?? '').trim().replace(/\/+$/, '');
+  return url || 'http://localhost:3001';
+}
+
 class MultiplayerClient {
   private socket: any = null;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
 
-  connect(serverUrl: string = 'http://localhost:3001') {
+  connect(serverUrl?: string) {
     if (this.socket?.connected) {
       return this.socket;
     }
 
-    this.socket = io(serverUrl, {
+    const url = serverUrl ?? resolveServerUrl(import.meta.env.VITE_SERVER_URL);
+    this.socket = io(url, {
       transports: ['websocket', 'polling'],
       timeout: 5000,
       forceNew: true

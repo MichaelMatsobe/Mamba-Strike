@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import io from 'socket.io-client';
 import Game from './Game';
+import { resolveServerUrl } from './multiplayerClient';
 
 interface MultiplayerGameProps {
   onQuit: () => void;
@@ -38,7 +39,7 @@ export default function MultiplayerGame({
 
   useEffect(() => {
     // Connect to multiplayer server
-    const newSocket = io('http://localhost:3001', {
+    const newSocket = io(resolveServerUrl(import.meta.env.VITE_SERVER_URL), {
       transports: ['websocket', 'polling']
     });
 

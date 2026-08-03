@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useRef, useState } from 'react';
-import Game from './Game';
+import React, { useCallback, useRef, useState, lazy, Suspense } from 'react';
+
+// The 3D game (three.js) is heavy — load it only when the player starts a run.
+const Game = lazy(() => import('./Game'));
 
 function useUISounds(enabled: boolean) {
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -100,14 +102,22 @@ export default function App() {
 
   if (gameState === 'playing') {
     return (
-      <Game 
-        onQuit={() => setGameState('menu')} 
-        soundEnabled={soundEnabled} 
-        vfxEnabled={vfxEnabled} 
-        speedLevel={sensitivity}
-        peakScore={peakScore}
-        setPeakScore={setPeakScore}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-background font-body text-on-surface-variant">
+            Entering the arena…
+          </div>
+        }
+      >
+        <Game 
+          onQuit={() => setGameState('menu')} 
+          soundEnabled={soundEnabled} 
+          vfxEnabled={vfxEnabled} 
+          speedLevel={sensitivity}
+          peakScore={peakScore}
+          setPeakScore={setPeakScore}
+        />
+      </Suspense>
     );
   }
 
